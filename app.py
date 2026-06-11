@@ -89,3 +89,19 @@ def get_count(post_id : int):
 def unlike_post(post_id:int,username:str):
     r.srem(f"likes:{post_id}",username)
     return {"message":"like removed"}
+
+@app.post("/score/{username}/{score}")
+def add_score(username:str, score:int):
+    r.zadd("leaderboard",{username:score})
+    return {"message":"score added"}
+
+@app.get("/leaderboard")
+def get_leaderboard():
+    data = r.zrevrange("leaderboard",0,-1,withscores=True)
+    return {"leaderboard":data}
+
+@app.get("/rank/{username}")
+def get_rank(username:str):
+    rank = r.zrevrank("leaderboard",username)
+    return {"rank":rank+1}
+    
