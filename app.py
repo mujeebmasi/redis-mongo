@@ -9,17 +9,17 @@ r = redis.Redis(
     decode_responses = True
 )
 
-@app.get("/")
-def home():
-    return {"message": "FastAPI with Redis"}
+# @app.get("/")
+# def home():
+#     return {"message": "FastAPI with Redis"}
 
-@app.get("/session")
-def get_session():
-    session = r.get("session")
-    if session:
-        return {"session": session}
-    else:
-        return {"message": "Session expired or not found"}
+# @app.get("/session")
+# def get_session():
+#     session = r.get("session")
+#     if session:
+#         return {"session": session}
+#     else:
+#         return {"message": "Session expired or not found"}
     
 @app.post("/user/{username}")
 def create_user(username:str, age: int, place: str):
@@ -51,3 +51,41 @@ def delete_user(username: str):
         return {"message": f"User {username} deleted"}
     
     return {"message": "User not found"}
+
+@app.post("/task/{task}")
+def create_task(task: str):
+    r.lpush("tasks", task)
+    return {"message": f"Task added: {task}"}
+
+@app.get("/tasks")
+def get_tasks():
+    tasks = r.lrange("tasks", 0, -1)
+    return {"tasks": tasks}
+
+@app.delete("/task")
+def delete_task():
+    task = r.rpop("tasks")
+    if task:
+        return {"message": f"Task removed: {task}"}
+    else:
+        return {"message": "No tasks to remove"}
+    
+@app.post("/like/{post_id}/{username}")
+def like_post(post_id: int, username:str):
+    r.sadd(f"likes:{post_id}",username)
+    return {"message":"post liked"}
+
+@app.get("/like/{post_id}")
+def get_likes(post_id: int):
+    likes = list(r.smembers(f"likes:{post_id}"))
+    return {"likes":likes}
+
+@app.get("/like/{post_id}/count")
+def get_count(post_id : int):
+    cnt = r.scard(f"likes:{post_id}")
+    return {"Like Count":cnt}
+
+@app.delete("/like/{post_id}/{username}")
+def unlike_post(post_id:int,username:str):
+    r.srem(f"likes:{post_id}",username)
+    return {"message":"like removed"}
